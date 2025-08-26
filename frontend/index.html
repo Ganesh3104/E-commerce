@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-commerce Products</title>
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Sign In / Sign Out & Page Protection Script -->
+  <script>
+    // Logout function must exist globally
+    function logout() {
+      localStorage.removeItem("isLoggedIn");
+      window.location.href = "home.html"; // redirect to home after logout
+    }
+
+    // Page protection: redirect if not logged in
+    if (localStorage.getItem("isLoggedIn") !== "true") {
+      window.location.href = "signin.html";
+    }
+
+    // Toggle Sign In / Sign Out buttons after DOM loads
+    document.addEventListener("DOMContentLoaded", function() {
+      const signinBtn = document.getElementById("signinNav");
+      const signoutBtn = document.getElementById("signoutNav");
+
+      if (localStorage.getItem("isLoggedIn") === "true") {
+        if (signinBtn) signinBtn.style.display = "none";
+        if (signoutBtn) signoutBtn.style.display = "block";
+      } else {
+        if (signinBtn) signinBtn.style.display = "block";
+        if (signoutBtn) signoutBtn.style.display = "none";
+      }
+    });
+  </script>
+</head>
+<body class="bg-light">
+ <!-- Sticky Header -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+  <div class="container">
+    <!-- Logo -->
+    <a class="navbar-brand fw-bold" href="index.html">MyShop</a>
+
+    <!-- Mobile toggle -->
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <!-- Navbar links -->
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item">
+          <a class="nav-link" href="home.html">Home</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="index.html">Products</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="cart.html">Cart </a>
+        </li>
+        <li class="nav-item" id="signinNav">
+          <a class="btn btn-outline-light ms-3" href="signin.html">Sign In</a>
+        </li>
+        <li class="nav-item" id="signoutNav" style="display:none;">
+          <a class="btn btn-outline-light ms-3" onclick="logout()">Sign Out</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-5">
+  <h1 class="text-center mb-4">Product List</h1>
+  <div class="text-end mb-3">
+    <a href="cart.html" class="btn btn-warning">View Cart</a>
+  </div>
+  <div id="products" class="row g-4"></div>
+</div>
+
+<footer class="bg-dark text-white text-center py-3 mt-5">
+  <p class="mb-0">&copy; 2025 MyShop. All Rights Reserved.</p>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  async function fetchProducts() {
+    try {
+      const res = await fetch("http://localhost:5000/api/products");
+      const products = await res.json();
+
+      const container = document.getElementById("products");
+      container.innerHTML = "";
+
+      if (products.length === 0) {
+        container.innerHTML = "<p class='text-center'>No products found.</p>";
+      }
+
+      products.forEach(p => {
+        const col = document.createElement("div");
+        col.className = "col-md-4 col-lg-3";
+        col.innerHTML = `
+          <div class="card h-100 shadow-sm">
+            <img src="${p.image || 'https://via.placeholder.com/300x200'}" 
+                 class="card-img-top" alt="${p.name}">
+            <div class="card-body d-flex flex-column">
+              <h5 class="card-title">${p.name}</h5>
+              <p class="card-text text-success fw-bold">₹${p.price}</p>
+              <p class="card-text small">${p.description || ""}</p>
+              <button class="btn btn-primary mt-auto add-to-cart">Add to Cart</button>
+            </div>
+          </div>
+        `;
+
+        col.querySelector(".add-to-cart").addEventListener("click", () => addToCart(p));
+        container.appendChild(col);
+      });
+    } catch (err) {
+      console.error("Error fetching products:", err);
+    }
+  }
+
+  function addToCart(product) {
+    let cart = JSON.parse(localStorage.getItem("cart")) || [];
+    const existing = cart.find(item => item._id === product._id);
+    if (existing) {
+      existing.qty += 1;
+    } else {
+      cart.push({ ...product, qty: 1 });
+    }
+    localStorage.setItem("cart", JSON.stringify(cart));
+    alert(`${product.name} added to cart!`);
+  }
+
+  fetchProducts();
+</script>
+</body>
+</html>
